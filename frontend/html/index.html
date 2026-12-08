@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GiggleCalc 🤓 - the calculator with an attitude</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Giggle<span>Calc</span></h1>
+    <p class="tagline">The only calculator that judges you. Powered by 3 Docker containers. 🐳🐳🐳</p>
+  </header>
+
+  <main>
+    <section class="calc-wrap">
+      <div class="buddy">
+        <div class="face" id="face">🤓</div>
+        <div class="bubble" id="bubble">Hi! Give me some numbers. I promise to only judge you a little.</div>
+      </div>
+
+      <div class="calculator">
+        <div class="screen">
+          <div class="expr" id="expr">&nbsp;</div>
+          <div class="display" id="display">0</div>
+        </div>
+
+        <div class="keys">
+          <button class="fn"  data-action="clear">C</button>
+          <button class="fn"  data-action="sign">±</button>
+          <button class="op"  data-op="%">%</button>
+          <button class="op"  data-op="/">÷</button>
+
+          <button data-digit="7">7</button>
+          <button data-digit="8">8</button>
+          <button data-digit="9">9</button>
+          <button class="op"  data-op="*">×</button>
+
+          <button data-digit="4">4</button>
+          <button data-digit="5">5</button>
+          <button data-digit="6">6</button>
+          <button class="op"  data-op="-">−</button>
+
+          <button data-digit="1">1</button>
+          <button data-digit="2">2</button>
+          <button data-digit="3">3</button>
+          <button class="op"  data-op="+">+</button>
+
+          <button data-digit="0">0</button>
+          <button data-digit=".">.</button>
+          <button class="op"  data-op="^">xʸ</button>
+          <button class="eq"  data-action="equals">=</button>
+        </div>
+        <div class="served" id="served">Served by container: —</div>
+      </div>
+    </section>
+
+    <section class="history">
+      <div class="history-head">
+        <h2>📜 Hall of Calculations</h2>
+        <button id="clear-history" title="Wipe the database table">Wipe DB</button>
+      </div>
+      <p class="hint">Stored in PostgreSQL. Restart the containers - it's still here (volumes! 💾)</p>
+      <ul id="history-list"><li class="empty">Loading memories...</li></ul>
+    </section>
+  </main>
+
+  <footer>
+    Frontend: Nginx &nbsp;→&nbsp; Backend: Node.js &nbsp;→&nbsp; Database: PostgreSQL &nbsp;|&nbsp; Orchestrated by <code>docker compose</code>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+# ============================================================
+#  GiggleCalc - 3-tier app orchestrated with Docker Compose
+#
+#   Browser ──► frontend (nginx :80) ──► backend (node :5000) ──► database (postgres :5432)
+#
+#  Run:   docker compose up -d --build
+#  Open:  http://<VM-PUBLIC-IP>:8080
+# ============================================================
+
+name: gigglecalc                     # project name (prefix for containers, networks, volumes)
+
+services:
+
+  # ---------------- Tier 3: Database ----------------
+  database:
+    build: ./database                # folder that contains the Dockerfile
+    image: gigglecalc/database:1.0   # name:tag given to the built image
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-calcdb}
+      POSTGRES_USER: ${POSTGRES_USER:-calcuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - db-data:/var/lib/postgresql/data   # named volume => data survives container restarts
+    networks:
+      - backend-net                  # ONLY on the private network - not reachable from frontend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # NOTE: no "ports:" section -> the DB is NOT exposed on the VM. Good security practice.
+
+  # ---------------- Tier 2: Backend API ----------------
+  backend:
+    build: ./backend
+    image: gigglecalc/backend:1.0
+    environment:
+      PORT: 5000
+      DB_HOST: database              # <-- the service name above. Docker DNS resolves it.
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-calcdb}
+      DB_USER: ${POSTGRES_USER:-calcuser}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    depends_on:
+      database:
+        condition: service_healthy   # wait until postgres actually accepts connections
+    networks:
+      - backend-net                  # to talk to the database
+      - frontend-net                 # so nginx can talk to it
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    # No "ports:" and no "container_name:" -> we can scale it: --scale backend=3
+
+  # ---------------- Tier 1: Frontend ----------------
+  frontend:
+    build: ./frontend
+    image: gigglecalc/frontend:1.0
+    ports:
+      - "${APP_PORT:-8080}:80"       # HOST_PORT:CONTAINER_PORT  -> the only door into the app
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - frontend-net
+    restart: unless-stopped
+
+# ---------------- Shared resources ----------------
+networks:
+  frontend-net:                      # nginx <-> backend
+  backend-net:                       # backend <-> database
+
+volumes:
+  db-data:                           # managed by Docker, lives in /var/lib/docker/volumes/
